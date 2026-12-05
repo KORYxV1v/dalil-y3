@@ -1,0 +1,51 @@
+name: Deploy site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch site files
+        run: |
+          mkdir -p site /tmp/z
+          CB=$(date +%s%N)
+          while read -r pid pname; do
+            [ -z "$pid" ] && continue
+            curl -sL -o "/tmp/z/$pname" "https://drive.usercontent.google.com/download?id=$pid&export=download&confirm=t&cb=$CB"
+            unzip -tq "/tmp/z/$pname" || { echo "bad zip $pname"; exit 1; }
+            mkdir -p site/pdfs
+            case "$pname" in
+              core.zip) unzip -qo "/tmp/z/$pname" -d site ;;
+              *) unzip -qo "/tmp/z/$pname" -d site/pdfs ;;
+            esac
+          done <<'LIST'
+          1yqSSlVWuQ4F8D97WVQKVdlcDFV7poz7d core.zip
+          1fgHnzw0PgkMIfDCVzbIw66N5BzxpvP9y pdf-ob.zip
+          1_PNWZVkKNakC96GFUkK_3rZ_DzDLot2a pdf-ni.zip
+          1M5R1vlwR5ntnyCUxUxzt7HlCp4xsedhL pdf-tl.zip
+          1PUhQj03WqQ4qFKuWEHeBa2ICDHMaZSJk pdf-mn.zip
+          1oK9Y4scZkGQpqKaQ00IvqJbZ-clxpK1W pdf-rs.zip
+          LIST
+          test -f site/index.html && test -f site/index.js || { echo "core missing"; exit 1; }
+          ls site/pdfs | wc -l
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
