@@ -47,7 +47,12 @@ jobs:
             "1mcFVqUSh1CwHoHcgj7MrvQ5HY41uMPHo mn7.mp3" \
             "1H1LS8s4Ls_S5TjJsetlzda5QBqsznzbS mn8.mp3" \
             "1WN7k0jCKY6yNKJmPEruY_-uypDW5w28N mn9.mp3" \
-            "1CVC_eaoYmv3bWQ9n1YLyKMcSRsNLuNG3 mn10.mp3";
+            "1CVC_eaoYmv3bWQ9n1YLyKMcSRsNLuNG3 mn10.mp3" \
+            "1L30-LYP1gK3t7g-f5M2lsmjHJTwM8U5S mn11.mp3" \
+            "1y4VCkmJ6HpQxKrN9ufXWN3XIM-gEQN1A mn12.mp3" \
+            "1QAw_gluFg_HlpO5OZMwilaiAj_reoni9 mn13.mp3" \
+            "1XTHUiZVvyDP4hFEGrPI3zp56qEX__rlE mn14.mp3" \
+            "1YEbv0B4XkwAHpvays1W2zLUJRVJjbvWh mn15.mp3";
           do
             set -- $pair
             curl -sL -o "site/aud/lect/$2" "https://drive.usercontent.google.com/download?id=$1&export=download&confirm=t&cb=$CB"
