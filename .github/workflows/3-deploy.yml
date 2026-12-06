@@ -1,0 +1,82 @@
+name: Deploy site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch site files
+        run: |
+          mkdir -p site /tmp/z
+          CB=$(date +%s%N)
+          while read -r pid pname; do
+            [ -z "$pid" ] && continue
+            curl -sL -o "/tmp/z/$pname" "https://drive.usercontent.google.com/download?id=$pid&export=download&confirm=t&cb=$CB"
+            unzip -tq "/tmp/z/$pname" || { echo "bad zip $pname"; exit 1; }
+            mkdir -p site/pdfs
+            case "$pname" in
+              core.zip) unzip -qo "/tmp/z/$pname" -d site ;;
+              *) unzip -qo "/tmp/z/$pname" -d site/pdfs ;;
+            esac
+          done <<'LIST'
+          1ANPrl7eTQ8aymQy2O0n06wi9rXeuupRk core.zip
+          1fgHnzw0PgkMIfDCVzbIw66N5BzxpvP9y pdf-ob.zip
+          1_PNWZVkKNakC96GFUkK_3rZ_DzDLot2a pdf-ni.zip
+          1M5R1vlwR5ntnyCUxUxzt7HlCp4xsedhL pdf-tl.zip
+          1PUhQj03WqQ4qFKuWEHeBa2ICDHMaZSJk pdf-mn.zip
+          1oK9Y4scZkGQpqKaQ00IvqJbZ-clxpK1W pdf-rs.zip
+          LIST
+          test -f site/index.html && test -f site/index.js || { echo "core missing"; exit 1; }
+          mkdir -p site/aud/lect
+          for pair in \
+            "1beWZc6T1LT0nssiLFfwQ8QIy_TKGclWg mn1.mp3" \
+            "1nq5gjOdr2T_28EhOogG4Bs5cQGmfn-An mn2.mp3" \
+            "1qOQZ-z_uLqBBNfImVagrCLwZt0dZbHWd mn3.mp3" \
+            "1qd1vC72TOGsAPeFW0Dq2iJ-FBBt09gIT mn4.mp3" \
+            "1QIYN-mheSo1XYdK9cUcrpv5ySORpTUHs mn5.mp3" \
+            "1eCBWrsZwiULVrDhsHWFgUdQQsSoom2Pb mn6.mp3" \
+            "1mcFVqUSh1CwHoHcgj7MrvQ5HY41uMPHo mn7.mp3" \
+            "1H1LS8s4Ls_S5TjJsetlzda5QBqsznzbS mn8.mp3" \
+            "1WN7k0jCKY6yNKJmPEruY_-uypDW5w28N mn9.mp3" \
+            "1CVC_eaoYmv3bWQ9n1YLyKMcSRsNLuNG3 mn10.mp3" \
+            "1L30-LYP1gK3t7g-f5M2lsmjHJTwM8U5S mn11.mp3" \
+            "1y4VCkmJ6HpQxKrN9ufXWN3XIM-gEQN1A mn12.mp3" \
+            "1QAw_gluFg_HlpO5OZMwilaiAj_reoni9 mn13.mp3" \
+            "1XTHUiZVvyDP4hFEGrPI3zp56qEX__rlE mn14.mp3" \
+            "1YEbv0B4XkwAHpvays1W2zLUJRVJjbvWh mn15.mp3" \
+            "166HH2Ld5_G-g0ZnZbQRp8cjoqBy61LvM mn16.mp3" \
+            "1n6r6TArfCuVlxLDGG_ECgLmn8fON7YMY mn17.mp3" \
+            "1FOSUUrhR53jQGcW06WfQjbcDbaRktIXs mn18.mp3" \
+            "12ObdRx7l8bqKYlQDq0UQVBCNj9oKTt9c mn19.mp3" \
+            "1Tvznr5dbxUUHhGoWPvL8T0GrwbAxtcGK mn20.mp3" \
+            "1fQYDNbT9y7YfulBcdpUywt3fcZ7qcmpK mn21.mp3" \
+            "1TXcVjKfCD9bUVfPZZyR4uhYO6BtzoJMM mn22.mp3" \
+            "1yj2bZCMROIWoW7cxnqAzDT2Fko7XU2IR mn23.mp3";
+          do
+            set -- $pair
+            curl -sL -o "site/aud/lect/$2" "https://drive.usercontent.google.com/download?id=$1&export=download&confirm=t&cb=$CB"
+          done
+          ls -l site/aud/lect
+
+          ls site/pdfs | wc -l
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
